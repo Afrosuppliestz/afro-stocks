@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { login } from "./actions";
 
@@ -39,6 +40,11 @@ export default function LoginForm() {
       >
         {pending ? "Signing in…" : "Sign in"}
       </button>
+      <p className="text-center text-xs text-muted">
+        <Link href="/login/forgot" className="hover:underline">
+          Forgot your password?
+        </Link>
+      </p>
     </form>
   );
 }

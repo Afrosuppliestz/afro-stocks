@@ -28,6 +28,11 @@ export async function proxy(request) {
   } = await supabase.auth.getUser();
 
   const isLoginPage = request.nextUrl.pathname.startsWith("/login");
+  // A password-recovery link signs the visitor in just enough to set a new
+  // password - they must stay on this page even though they're now "logged
+  // in", instead of being bounced to the app like a normal signed-in visit
+  // to /login would be.
+  const isResetPasswordPage = request.nextUrl.pathname.startsWith("/login/reset-password");
 
   if (!user && !isLoginPage) {
     const redirectUrl = request.nextUrl.clone();
@@ -39,7 +44,7 @@ export async function proxy(request) {
     return redirectResponse;
   }
 
-  if (user && isLoginPage) {
+  if (user && isLoginPage && !isResetPasswordPage) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/";
     const redirectResponse = NextResponse.redirect(redirectUrl);
@@ -54,6 +59,6 @@ export async function proxy(request) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|apple-icon\\.png|manifest\\.json|sw\\.js|icons|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|apple-icon\\.png|manifest\\.json|sw\\.js|icons|auth/confirm|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico)$).*)",
   ],
 };
