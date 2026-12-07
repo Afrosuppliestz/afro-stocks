@@ -4,6 +4,8 @@ import crypto from "node:crypto";
 import { createClient } from "./supabaseServer";
 import { createAdminClient } from "./supabaseAdmin";
 import { fetchSheetTab } from "./googleSheetsAuth";
+import { IMPORT_CATEGORIES } from "./importCategories";
+import * as XLSX from "xlsx";
 import { requireProfile, canEdit, isAdmin, usernameToEmail } from "./auth";
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
@@ -676,23 +678,9 @@ export async function resetUserPassword(prevState, formData) {
   }
 }
 
-// ========== Google Sheet import (one category tab at a time) ==========
+// ========== Catalog import, from a Google Sheet tab or an uploaded file ==========
 
-const TAB_TO_CATEGORY_SLUG = {
-  "Floor tiles": "floor-tiles",
-  "Wall tiles": "wall-tiles",
-  "WC": "toilets",
-  "Wash Basin": "wash-basins",
-  "Sinks": "sinks",
-  "Donald": "donald-products",
-  "Kludi": "kludi-products",
-  "Pool Tiles": "pool-tiles",
-  "Tile Accessories": "tile-accessories",
-  "Carpet Tiles": "carpet-tiles",
-  "Steps & Risers": "step-tiles",
-  "Bathroom Accessories": "bathroom-accessories",
-  "Roofing Tiles": "roof-tiles",
-};
+const TAB_TO_CATEGORY_SLUG = Object.fromEntries(IMPORT_CATEGORIES.map((c) => [c.label, c.slug]));
 
 function normalizeHeader(h) {
   return (h || "").toString().trim().toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -732,15 +720,10 @@ function rowsToObjects(rows) {
   });
 }
 
-export async function importSheetTab(prevState, formData) {
-  try {
-    await requireAdmin();
-
-    const tabName = formData.get("tab_name");
-    const commit = formData.get("commit") === "on";
-    const categorySlug = TAB_TO_CATEGORY_SLUG[tabName];
-    if (!categorySlug) return { error: `Unknown tab "${tabName}".` };
-
+// Shared by both import sources (Google Sheet tab or an uploaded file) -
+// everything past this point only cares about the raw grid of cell values,
+// not where they came from.
+async function importRowsIntoCategory(categorySlug, rawRows, commit) {
     const supabaseAdmin = createAdminClient();
 
     const { data: category } = await supabaseAdmin.from("categories").select("id").eq("slug", categorySlug).single();
@@ -749,16 +732,9 @@ export async function importSheetTab(prevState, formData) {
     const { data: warehouses } = await supabaseAdmin.from("warehouses").select("id, code");
     const warehouseIdByCode = Object.fromEntries((warehouses || []).map((w) => [w.code, w.id]));
 
-    let rawRows;
-    try {
-      rawRows = await fetchSheetTab(tabName);
-    } catch (err) {
-      return { error: err.message };
-    }
-
     const rows = rowsToObjects(rawRows);
     if (rows.length === 0) {
-      return { error: `No data rows found in the "${tabName}" tab - check the tab name matches exactly.` };
+      return { error: `No data rows found - check there's a header row plus at least one data row.` };
     }
 
     const result = {
@@ -862,7 +838,66 @@ export async function importSheetTab(prevState, formData) {
     }
 
     revalidatePath("/categories");
-    return { ok: true, commit, tabName, result };
+    return { ok: true, result };
+}
+
+export async function importSheetTab(prevState, formData) {
+  try {
+    await requireAdmin();
+
+    const tabName = formData.get("tab_name");
+    const commit = formData.get("commit") === "on";
+    const categorySlug = TAB_TO_CATEGORY_SLUG[tabName];
+    if (!categorySlug) return { error: `Unknown tab "${tabName}".` };
+
+    let rawRows;
+    try {
+      rawRows = await fetchSheetTab(tabName);
+    } catch (err) {
+      return { error: err.message };
+    }
+
+    const outcome = await importRowsIntoCategory(categorySlug, rawRows, commit);
+    if (outcome.error) return { error: outcome.error };
+    return { ok: true, commit, tabName, result: outcome.result };
+  } catch (err) {
+    unstable_rethrow(err);
+    return { error: friendlyError(err) };
+  }
+}
+
+const IMPORT_FILE_EXTENSIONS = [".xlsx", ".xls", ".csv"];
+
+export async function importCatalogFile(prevState, formData) {
+  try {
+    await requireAdmin();
+
+    const categorySlug = formData.get("category_slug");
+    const commit = formData.get("commit") === "on";
+    const file = formData.get("file");
+
+    if (!categorySlug) return { error: "Missing category." };
+    if (!file || typeof file === "string" || file.size === 0) {
+      return { error: "Choose a file to upload (.xlsx, .xls, or .csv)." };
+    }
+    const nameLower = (file.name || "").toLowerCase();
+    if (!IMPORT_FILE_EXTENSIONS.some((ext) => nameLower.endsWith(ext))) {
+      return { error: `"${file.name}" isn't a supported file type - use .xlsx, .xls, or .csv.` };
+    }
+
+    let rawRows;
+    try {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const workbook = XLSX.read(buffer, { type: "buffer" });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: "" });
+    } catch (err) {
+      return { error: `Couldn't read "${file.name}" - make sure it's a valid .xlsx, .xls, or .csv file. (${err.message})` };
+    }
+
+    const outcome = await importRowsIntoCategory(categorySlug, rawRows, commit);
+    if (outcome.error) return { error: outcome.error };
+    return { ok: true, commit, fileName: file.name, result: outcome.result };
   } catch (err) {
     unstable_rethrow(err);
     return { error: friendlyError(err) };

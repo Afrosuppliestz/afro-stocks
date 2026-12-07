@@ -19,8 +19,8 @@ export default async function AccountPage() {
           ) : null}
           {isAdmin(profile) ? (
             <>
-              <Link href="/account/import-sheet" className="rounded-lg border border-line-strong px-3 py-1.5 text-xs">
-                Import from Sheet
+              <Link href="/account/import" className="rounded-lg border border-line-strong px-3 py-1.5 text-xs">
+                Import data
               </Link>
               <Link href="/account/users" className="rounded-lg bg-ink px-3 py-1.5 text-xs text-white">
                 Manage users

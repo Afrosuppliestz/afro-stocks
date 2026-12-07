@@ -38,7 +38,7 @@ node scripts/create-user.mjs --username asha --password "..." --name "Asha K." -
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase client, used everywhere (browser, server, middleware).
 - `SUPABASE_SERVICE_ROLE_KEY` — service-role key, server-only, bypasses RLS. Only ever read in `src/lib/supabaseAdmin.js`. Never expose to the browser.
 - `AUTH_EMAIL_DOMAIN` — staff "log in with username" is implemented by mapping `username` → `username@<domain>` synthetic emails for Supabase Auth (see `usernameToEmail` in `src/lib/auth.js`). Defaults to `afrostocks.local`.
-- `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `GOOGLE_SHEET_ID` — used only by the one-off Google Sheet catalog import feature (Account > Import Sheet).
+- `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `GOOGLE_SHEET_ID` — used only by the Google Sheet side of the catalog import feature (Account > Import data). The same page also accepts uploaded `.xlsx`/`.xls`/`.csv` files per category, which don't need these env vars.
 
 ## Architecture
 
@@ -138,8 +138,8 @@ these actions directly. Conventions used throughout:
   `NavShell`. Route groups roughly map to one feature each: `categories`
   (catalog, nested by category slug and item), `sales`, `reservations`,
   `transfers`, `reports/*` (low-stock, sales, returns, stock-on-hold,
-  warehouse-stock), `account/*` (profile, users, activity log, sheet
-  import).
+  warehouse-stock), `account/*` (profile, users, activity log, catalog
+  import from a Google Sheet tab or an uploaded file).
 - `src/app/login/` — outside the `(app)` group, no auth required.
 - `src/components/` — shared UI (forms, cards, the search bar/item picker,
   the PWA service-worker registration, export-to-Excel buttons via `xlsx`).
