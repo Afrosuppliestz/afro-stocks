@@ -36,12 +36,20 @@ export default async function AccountPage() {
           <span>{profile.display_name}</span>
         </div>
         <div className="flex justify-between py-1">
+          <span className="text-muted">Username</span>
+          <span>{profile.username}</span>
+        </div>
+        <div className="flex justify-between py-1">
           <span className="text-muted">Role</span>
           <span className="capitalize">{profile.role.replace("_", " ")}</span>
         </div>
         <div className="flex justify-between py-1">
           <span className="text-muted">Notification email</span>
           <span>{profile.notification_email || "Not set"}</span>
+        </div>
+        <div className="flex justify-between py-1">
+          <span className="text-muted">Phone</span>
+          <span>{profile.phone || "Not set"}</span>
         </div>
       </div>
 

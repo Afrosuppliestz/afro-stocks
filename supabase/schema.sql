@@ -26,6 +26,7 @@ create table profiles (
   username text unique not null,
   display_name text not null,
   notification_email text,
+  phone text,
   role text not null default 'viewer' check (role in ('admin','stock_editor','viewer')),
   active boolean not null default true,
   created_at timestamptz not null default now()
