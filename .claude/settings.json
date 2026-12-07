@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/check-build-lint.sh",
+            "timeout": 180,
+            "statusMessage": "Running npm run build && npm run lint..."
+          }
+        ]
+      }
+    ]
+  }
+}
