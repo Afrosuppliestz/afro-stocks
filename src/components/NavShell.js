@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/login/actions";
-import GorillaLogo from "./GorillaLogo";
 
 function SearchIcon() {
   return (
@@ -70,8 +70,8 @@ export default function NavShell({ profile, children }) {
       {/* Desktop sidebar */}
       <aside className="hidden w-[212px] shrink-0 flex-col gap-6 border-r border-line bg-white px-3.5 py-5 md:flex">
         <div className="flex items-center gap-2 px-2">
-          <GorillaLogo size={30} />
-          <span className="text-[19px] font-bold tracking-tight">AFRO</span>
+          <Image src="/logo-lockup.png" alt="Afro Supplies" width={123} height={78} className="h-[34px] w-auto" priority />
+          <span className="text-[19px] font-bold tracking-tight">Stocks</span>
         </div>
 
         <nav className="flex flex-col gap-0.5">
@@ -114,8 +114,8 @@ export default function NavShell({ profile, children }) {
       {/* Mobile top bar */}
       <div className="flex items-center justify-between border-b border-line bg-white px-4 py-3 md:hidden">
         <div className="flex items-center gap-2">
-          <GorillaLogo size={28} />
-          <span className="text-[19px] font-bold tracking-tight">AFRO</span>
+          <Image src="/logo-lockup.png" alt="Afro Supplies" width={123} height={78} className="h-[30px] w-auto" priority />
+          <span className="text-[19px] font-bold tracking-tight">Stocks</span>
         </div>
         <div className="flex items-center gap-3">
           <Link href="/account" className="text-xs leading-none text-muted">
