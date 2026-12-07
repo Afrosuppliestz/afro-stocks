@@ -66,7 +66,7 @@ export default function NavShell({ profile, children }) {
   const pathname = usePathname();
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-6xl flex-col md:flex-row">
+    <div className="flex min-h-screen flex-col md:flex-row">
       {/* Desktop sidebar */}
       <aside className="hidden w-[212px] shrink-0 flex-col gap-6 border-r border-line bg-white px-3.5 py-5 md:flex">
         <div className="flex items-center gap-2 px-2">

@@ -4,7 +4,8 @@ import CurrentYear from "./CurrentYear";
 
 export default function LoginPage() {
   return (
-    <div className="flex h-dvh flex-col items-center justify-center overflow-hidden bg-paper px-4">
+    <div className="flex h-dvh flex-col items-center overflow-hidden bg-paper px-4">
+      <div className="grow" />
       <div className="w-full max-w-sm rounded-2xl border border-line bg-white p-6 shadow-sm">
         <div className="mb-1 flex flex-col items-center">
           <Image src="/logo-lockup.png" alt="Afro Supplies" width={123} height={78} className="h-14 w-auto" priority />
@@ -19,6 +20,7 @@ export default function LoginPage() {
         </a>{" "}
         © <CurrentYear />. All Rights Reserved.
       </footer>
+      <div className="grow-[2]" />
     </div>
   );
 }
