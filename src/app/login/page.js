@@ -4,7 +4,7 @@ import CurrentYear from "./CurrentYear";
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-paper px-4">
+    <div className="flex h-dvh flex-col overflow-hidden bg-paper px-4">
       <div className="flex flex-1 items-center justify-center">
         <div className="w-full max-w-sm rounded-2xl border border-line bg-white p-6 shadow-sm">
           <div className="mb-1 flex flex-col items-center">
