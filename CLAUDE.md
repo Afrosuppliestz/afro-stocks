@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Project Shida is a small-business inventory/stock management app for a tile
+Afro Stocks (cloned from Project Shida) is a small-business inventory/stock management app for a tile
 and bathroom-fixtures retailer with a town showroom and multiple warehouses
 ("godowns"). It's a Next.js (App Router) frontend backed entirely by
 Supabase (Postgres + Auth + Storage). Built for ~5 staff users with three
@@ -37,7 +37,7 @@ node scripts/create-user.mjs --username asha --password "..." --name "Asha K." -
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase client, used everywhere (browser, server, middleware).
 - `SUPABASE_SERVICE_ROLE_KEY` — service-role key, server-only, bypasses RLS. Only ever read in `src/lib/supabaseAdmin.js`. Never expose to the browser.
-- `AUTH_EMAIL_DOMAIN` — staff "log in with username" is implemented by mapping `username` → `username@<domain>` synthetic emails for Supabase Auth (see `usernameToEmail` in `src/lib/auth.js`). Defaults to `shida.local`.
+- `AUTH_EMAIL_DOMAIN` — staff "log in with username" is implemented by mapping `username` → `username@<domain>` synthetic emails for Supabase Auth (see `usernameToEmail` in `src/lib/auth.js`). Defaults to `afrostocks.local`.
 - `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `GOOGLE_SHEET_ID` — used only by the one-off Google Sheet catalog import feature (Account > Import Sheet).
 
 ## Architecture

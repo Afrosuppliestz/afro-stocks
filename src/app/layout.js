@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Project Shida",
+  title: "Afro Stocks",
   description: "Internal stock, sales, and reservation tracker.",
   manifest: "/manifest.json",
 };

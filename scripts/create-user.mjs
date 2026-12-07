@@ -20,7 +20,7 @@ const password = arg("password");
 const displayName = arg("name", username);
 const role = arg("role", "viewer");
 const email = arg("email", null);
-const domain = process.env.AUTH_EMAIL_DOMAIN || "shida.local";
+const domain = process.env.AUTH_EMAIL_DOMAIN || "afrostocks.local";
 
 if (!username || !password) {
   console.error("Usage: node scripts/create-user.mjs --username X --password Y --name \"Full Name\" --role stock_editor|viewer|admin [--email real@address.com]");

@@ -1,4 +1,4 @@
-# Deploying Project Shida
+# Deploying Afro Stocks
 
 This is a Next.js app (works on phone and desktop, in any browser) backed by a
 free Supabase database. No monthly fees at this scale on the free tiers below.
@@ -39,7 +39,7 @@ On your own computer (with Node.js installed), from this project folder:
 npm install
 export SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
 export SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-export AUTH_EMAIL_DOMAIN=shida.local
+export AUTH_EMAIL_DOMAIN=afrostocks.local
 
 node scripts/create-user.mjs --username asha --password "ChooseAStrongOne1" \
   --name "Asha K." --role admin --email asha@realaddress.com
@@ -66,7 +66,7 @@ table from the Supabase Table Editor (set `active` to false).
 3. When asked for environment variables, add:
    - `NEXT_PUBLIC_SUPABASE_URL` — the Project URL from step 1
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — the anon public key from step 1
-   - `AUTH_EMAIL_DOMAIN` — `shida.local` (or anything you like)
+   - `AUTH_EMAIL_DOMAIN` — `afrostocks.local` (or anything you like)
 4. Click **Deploy**. Vercel gives you a free `.vercel.app` address right away
    — this is your testing link. Log in with one of the accounts you created
    in step 2 and try everything out.

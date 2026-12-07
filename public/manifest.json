@@ -1,6 +1,6 @@
 {
-  "name": "Project Shida",
-  "short_name": "Shida",
+  "name": "Afro Stocks",
+  "short_name": "Afro Stocks",
   "description": "Internal stock, sales, and reservation tracker.",
   "start_url": "/",
   "display": "standalone",

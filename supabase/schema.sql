@@ -1,4 +1,4 @@
--- Project Shida database schema
+-- Afro Stocks database schema
 -- Run this once in the Supabase SQL editor on a fresh project.
 
 create extension if not exists "pgcrypto";

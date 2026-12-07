@@ -1,4 +1,4 @@
-const CACHE_NAME = "shida-v1";
+const CACHE_NAME = "afro-stocks-v1";
 const OFFLINE_URLS = ["/", "/manifest.json"];
 
 self.addEventListener("install", (event) => {
