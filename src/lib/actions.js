@@ -705,17 +705,49 @@ function parseGodownLocations(text) {
 function rowsToObjects(rows) {
   if (rows.length < 2) return [];
   const headerRow = rows[0].map(normalizeHeader);
+  // Some real-world sheets label the identifying column "ITEM CODE" or "SKU
+  // CODE" instead of plain "CODE" - prefer an exact "code" match, then fall
+  // back to those aliases, so a stray unrelated "SKU CODE" column (present
+  // but blank) doesn't get picked over the real data.
+  const codeIdx = ["code", "itemcode", "skucode"].reduce(
+    (found, key) => (found >= 0 ? found : headerRow.indexOf(key)),
+    -1
+  );
+  // Some sheets use "LOCATION" instead of "GODOWN LOCATION".
+  const locationAliasIdx = headerRow.indexOf("godownlocation") >= 0 ? -1 : headerRow.indexOf("location");
+  // Some categories (e.g. roofing tiles) reuse the same name across several
+  // colour variants, each with its own distinct stock - fold the colour into
+  // the code so each variant is tracked as its own item.
+  const colourIdx = headerRow.indexOf("colour") >= 0 ? headerRow.indexOf("colour") : headerRow.indexOf("color");
+
   return rows.slice(1).map((row) => {
     const obj = {};
     headerRow.forEach((key, i) => {
       if (key) obj[key] = row[i];
     });
-    // The product code is meant to be in column A, but some tabs have a
-    // stray blank leading column that pushes everything over by one - so
-    // rather than assume a fixed position, just take the first non-blank
-    // cell in the row as the code.
-    const firstNonBlank = row.find((v) => (v ?? "").toString().trim() !== "");
-    obj.code = (firstNonBlank || obj.code || "").toString().trim();
+
+    let code;
+    if (codeIdx >= 0) {
+      code = (row[codeIdx] || "").toString().trim();
+    } else {
+      // No column clearly meant as the code - some tabs have a stray blank
+      // leading column that pushes everything over by one, so take the
+      // first non-blank cell as the code. Skip bare numbers, which are
+      // almost always a stray quantity rather than a real product code.
+      const candidate = row.find((v) => {
+        const s = (v ?? "").toString().trim();
+        return s !== "" && !/^-?\d+(\.\d+)?$/.test(s);
+      });
+      code = (candidate || "").toString().trim();
+    }
+
+    if (colourIdx >= 0 && code) {
+      const colour = (row[colourIdx] || "").toString().trim();
+      if (colour) code = `${code} - ${colour}`;
+    }
+
+    obj.code = code;
+    if (locationAliasIdx >= 0 && !obj.godownlocation) obj.godownlocation = row[locationAliasIdx];
     return obj;
   });
 }
