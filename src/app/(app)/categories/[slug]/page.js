@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabaseServer";
 import { getSessionProfile, canEdit } from "@/lib/auth";
+import { buildIlikeTerm } from "@/lib/search";
 import SearchBar from "@/components/SearchBar";
 import ItemCard from "@/components/ItemCard";
 
@@ -24,7 +25,7 @@ export default async function CategoryPage({ params, searchParams }) {
     .order("code");
 
   if (q) {
-    const term = `%${q}%`;
+    const term = buildIlikeTerm(q);
     query = query.or(
       `code.ilike.${term},name.ilike.${term},description.ilike.${term},size_cm.ilike.${term}`
     );

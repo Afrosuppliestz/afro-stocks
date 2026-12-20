@@ -4,45 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/login/actions";
-
-function SearchIcon() {
-  return (
-    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-      <circle cx="8.5" cy="8.5" r="5.5" />
-      <path d="M12.8 12.8L17 17" />
-    </svg>
-  );
-}
-function SalesIcon() {
-  return (
-    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 2.5h10v15l-2.5-1.6-2.5 1.6-2.5-1.6L5 17.5z" />
-      <path d="M8 7h4M8 10.5h4" />
-    </svg>
-  );
-}
-function SummaryIcon() {
-  return (
-    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-      <path d="M5 16.5v-4.5M10 16.5v-11M15 16.5v-7" />
-    </svg>
-  );
-}
-function HoldIcon() {
-  return (
-    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5.5 2.8h9v14.4l-4.5-3.6-4.5 3.6z" />
-    </svg>
-  );
-}
-function TransferIcon() {
-  return (
-    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3.5 6.5h11M11.5 3.5l3 3-3 3" />
-      <path d="M16.5 13.5h-11M8.5 10.5l-3 3 3 3" />
-    </svg>
-  );
-}
+import { SearchIcon, SalesIcon, SummaryIcon, HoldIcon, TransferIcon } from "./icons";
+import NotificationBell from "./NotificationBell";
 
 const NAV_ITEMS = [
   { href: "/", label: "Search", Icon: SearchIcon },
@@ -69,9 +32,12 @@ export default function NavShell({ profile, children }) {
     <div className="flex min-h-screen flex-col md:flex-row">
       {/* Desktop sidebar */}
       <aside className="hidden w-[212px] shrink-0 flex-col gap-6 border-r border-line bg-white px-3.5 py-5 md:flex">
-        <div className="flex items-center gap-2 px-2">
-          <Image src="/logo-lockup.png" alt="Afro Supplies" width={123} height={78} className="h-[34px] w-auto" priority />
-          <span className="text-[19px] font-bold tracking-tight">Stocks</span>
+        <div className="flex items-center justify-between gap-2 px-2">
+          <div className="flex items-center gap-2">
+            <Image src="/logo-lockup.png" alt="Afro Supplies" width={123} height={78} className="h-[34px] w-auto" priority />
+            <span className="text-[19px] font-bold tracking-tight">Stocks</span>
+          </div>
+          <NotificationBell />
         </div>
 
         <nav className="flex flex-col gap-0.5">
@@ -118,6 +84,7 @@ export default function NavShell({ profile, children }) {
           <span className="text-[19px] font-bold tracking-tight">Stocks</span>
         </div>
         <div className="flex items-center gap-3">
+          <NotificationBell />
           <Link href="/account" className="text-xs leading-none text-muted">
             {profile.display_name}
           </Link>
