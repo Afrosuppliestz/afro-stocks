@@ -113,9 +113,10 @@ export async function updateUserRole(userId, formData) {
   }
 }
 
-export async function updateUserApproval(userId, needsApproval) {
+export async function updateUserApproval(userId, formData) {
   try {
     const actor = await requireAdmin();
+    const needsApproval = formData.get("needs_approval") === "on";
     const supabase = await createClient();
     const { data: target } = await supabase.from("profiles").select("display_name").eq("id", userId).single();
     const { error } = await supabase.from("profiles").update({ needs_approval: needsApproval }).eq("id", userId);

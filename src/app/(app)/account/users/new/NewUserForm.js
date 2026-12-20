@@ -40,6 +40,11 @@ export default function NewUserForm() {
         />
       </div>
 
+      <label className="flex items-center gap-2 text-xs text-muted">
+        <input type="checkbox" name="needs_approval" />
+        Needs approval — their sales, holds, and transfers require an admin to approve before taking effect
+      </label>
+
       {state?.error ? <p className="text-sm text-bad">{state.error}</p> : null}
 
       <button disabled={pending} className="w-full rounded-lg bg-ink py-2 text-sm text-white disabled:opacity-60">

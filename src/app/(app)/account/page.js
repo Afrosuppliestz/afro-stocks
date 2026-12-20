@@ -1,11 +1,22 @@
 import { requireProfile, isAdmin, canEdit } from "@/lib/auth";
 import Link from "next/link";
+import { createClient } from "@/lib/supabaseServer";
 import AccountForm from "./AccountForm";
 import NotificationEmailForm from "./NotificationEmailForm";
 import VersionFooter from "@/components/VersionFooter";
 
 export default async function AccountPage() {
   const profile = await requireProfile();
+
+  let pendingCount = 0;
+  if (isAdmin(profile)) {
+    const supabase = await createClient();
+    const { count } = await supabase
+      .from("pending_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending");
+    pendingCount = count || 0;
+  }
 
   return (
     <div className="mx-auto max-w-md">
@@ -19,6 +30,14 @@ export default async function AccountPage() {
           ) : null}
           {isAdmin(profile) ? (
             <>
+              <Link href="/account/approvals" className="relative rounded-lg border border-line-strong px-3 py-1.5 text-xs">
+                Approvals
+                {pendingCount > 0 ? (
+                  <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[10px] font-semibold text-white">
+                    {pendingCount}
+                  </span>
+                ) : null}
+              </Link>
               <Link href="/account/import" className="rounded-lg border border-line-strong px-3 py-1.5 text-xs">
                 Import data
               </Link>

@@ -1,16 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { updateUserRole, setUserActive } from "@/lib/actions";
+import { updateUserRole, updateUserApproval, setUserActive } from "@/lib/actions";
 import ResetPasswordForm from "./ResetPasswordForm";
 
 export default function UserRow({ user, isSelf }) {
   const [showReset, setShowReset] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const roleFormRef = useRef(null);
+  const approvalFormRef = useRef(null);
 
   const boundUpdateRole = updateUserRole.bind(null, user.id);
   const boundSetActive = setUserActive.bind(null, user.id, !user.active);
+  const boundUpdateApproval = updateUserApproval.bind(null, user.id);
 
   return (
     <div className="rounded-xl border border-line bg-white p-3 text-sm">
@@ -67,6 +69,18 @@ export default function UserRow({ user, isSelf }) {
           {showReset ? "Cancel" : "Reset password"}
         </button>
       </div>
+
+      <form ref={approvalFormRef} action={boundUpdateApproval} className="mt-2">
+        <label className="flex items-center gap-1.5 text-xs text-muted">
+          <input
+            type="checkbox"
+            name="needs_approval"
+            defaultChecked={user.needs_approval}
+            onChange={() => approvalFormRef.current?.requestSubmit()}
+          />
+          Needs approval — their sales, holds, and transfers require an admin to approve
+        </label>
+      </form>
 
       {isSelf ? (
         <p className="mt-2 text-xs text-faint">You can&apos;t change your own role or deactivate yourself here.</p>
