@@ -127,7 +127,7 @@ export default function NotificationBell() {
       </button>
 
       {open ? (
-        <div className="absolute top-10 right-0 z-50 w-80 max-w-[90vw] rounded-2xl border border-line bg-white shadow-lg">
+        <div className="fixed top-16 left-1/2 z-50 w-[88vw] max-w-sm -translate-x-1/2 rounded-2xl border border-line bg-white shadow-lg md:absolute md:top-10 md:left-0 md:w-80 md:max-w-[90vw] md:translate-x-0">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <p className="text-sm font-medium">Notifications</p>
             {unreadCount > 0 ? (
