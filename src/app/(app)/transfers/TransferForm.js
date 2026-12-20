@@ -1,14 +1,28 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import LineItemCart from "@/components/LineItemCart";
 import { createTransfer } from "@/lib/actions";
 
 const initialState = { error: null, ok: false };
 
+function prefillFromSearchParams(searchParams) {
+  const raw = searchParams.get("prefill");
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((l) => l.itemId && l.quantity > 0);
+  } catch {
+    return [];
+  }
+}
+
 export default function TransferForm({ warehouses }) {
+  const searchParams = useSearchParams();
   const [state, formAction, pending] = useActionState(createTransfer, initialState);
-  const [lines, setLines] = useState([]);
+  const [lines, setLines] = useState(() => prefillFromSearchParams(searchParams));
   const [handledState, setHandledState] = useState(state);
 
   if (state !== handledState) {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabaseServer";
 import { getSessionProfile, canEdit } from "@/lib/auth";
-import ItemCard from "@/components/ItemCard";
+import LowStockList from "./LowStockList";
 
 export default async function LowStockPage() {
   const supabase = await createClient();
@@ -31,21 +31,7 @@ export default async function LowStockPage() {
         Showing every item with a low-stock threshold set that&apos;s at or below it, most urgent first.
       </p>
 
-      <div className="flex flex-col gap-2">
-        {lowItems.map((item) => (
-          <Link
-            key={item.id}
-            href={canEdit(profile) ? `/categories/${item.category_slug}/${item.id}` : "#"}
-          >
-            <ItemCard item={item} />
-          </Link>
-        ))}
-        {lowItems.length === 0 ? (
-          <p className="py-8 text-center text-sm text-faint">
-            Nothing is low right now. Set a threshold on an item&apos;s edit screen to have it show up here.
-          </p>
-        ) : null}
-      </div>
+      <LowStockList items={lowItems} canEdit={canEdit(profile)} />
     </div>
   );
 }
