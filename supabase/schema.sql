@@ -29,6 +29,9 @@ create table profiles (
   phone text,
   role text not null default 'viewer' check (role in ('admin','stock_editor','viewer')),
   active boolean not null default true,
+  -- When true, this person's sales/holds/transfers go to an admin for
+  -- approval instead of taking effect immediately.
+  needs_approval boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -69,6 +72,7 @@ create table items (
   packaging text,                -- e.g. "1.44 sq.m / 4 pcs per box"
   photo_url text,
   attributes jsonb not null default '{}'::jsonb,  -- category-specific fields: brand, type, style...
+  low_stock_threshold int,       -- null = never flag this item as low stock
   active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -92,8 +96,8 @@ create table stock_ledger (
   warehouse_id uuid not null references warehouses(id),
   bay text,                       -- e.g. 'L6', 'R3', 'RM1', 'U9', null for Town
   qty_delta int not null,         -- positive = stock in, negative = stock out
-  reason text not null check (reason in ('opening_balance','sale','transfer_in','transfer_out','adjustment_in','adjustment_out')),
-  ref_table text,                 -- 'sales' | 'transfers' | null for manual adjustments
+  reason text not null check (reason in ('opening_balance','sale','transfer_in','transfer_out','adjustment_in','adjustment_out','return_in')),
+  ref_table text,                 -- 'sales' | 'transfers' | 'returns' | null for manual adjustments
   ref_id uuid,
   created_by uuid references profiles(id),
   created_at timestamptz not null default now()
@@ -111,7 +115,10 @@ create table sales (
   warehouse_id uuid not null references warehouses(id),
   bay text,
   sold_by uuid references profiles(id),
-  sold_at timestamptz not null default now()
+  sold_at timestamptz not null default now(),
+  -- Groups several lines submitted together (one multi-item sale) so the UI
+  -- can show them as a single card instead of N separate ones.
+  batch_id uuid
 );
 
 create function handle_sale_insert()
@@ -131,6 +138,58 @@ create trigger on_sale_insert
   after insert on sales
   for each row execute procedure handle_sale_insert();
 
+-- ========== Returns ==========
+
+create table returns (
+  id uuid primary key default gen_random_uuid(),
+  sale_id uuid not null references sales(id),
+  quantity int not null check (quantity > 0),
+  warehouse_id uuid not null references warehouses(id),
+  bay text,
+  reason text not null check (reason in ('damaged','wrong_item','changed_mind','other')),
+  note text,
+  returned_by uuid references profiles(id),
+  returned_at timestamptz not null default now()
+);
+
+create index returns_sale_idx on returns(sale_id);
+
+-- Enforces that returns can't exceed what was actually sold (across one or
+-- more partial returns) and moves the returned quantity back into stock,
+-- mirroring handle_sale_insert in reverse.
+create function handle_return_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  sold_qty int;
+  already_returned int;
+begin
+  select quantity into sold_qty from sales where id = new.sale_id;
+  select coalesce(sum(quantity), 0) into already_returned from returns where sale_id = new.sale_id;
+
+  if sold_qty is null then
+    raise exception 'Sale not found';
+  end if;
+
+  if already_returned + new.quantity > sold_qty then
+    raise exception 'Cannot return % units - only % of % sold remain returnable', new.quantity, (sold_qty - already_returned), sold_qty;
+  end if;
+
+  insert into stock_ledger (item_id, warehouse_id, bay, qty_delta, reason, ref_table, ref_id, created_by)
+  select s.item_id, new.warehouse_id, new.bay, new.quantity, 'return_in', 'returns', new.id, new.returned_by
+  from sales s where s.id = new.sale_id;
+
+  return new;
+end;
+$$;
+
+create trigger on_return_insert
+  before insert on returns
+  for each row execute procedure handle_return_insert();
+
 -- ========== Reservations ==========
 
 create table reservations (
@@ -145,7 +204,8 @@ create table reservations (
   hold_until date not null,
   status text not null default 'active' check (status in ('active','released','fulfilled')),
   released_at timestamptz,
-  nudge_sent_at timestamptz
+  nudge_sent_at timestamptz,
+  batch_id uuid
 );
 
 create index reservations_item_idx on reservations(item_id);
@@ -183,7 +243,8 @@ create table transfers (
   to_bay text,
   transferred_by uuid references profiles(id),
   transferred_at timestamptz not null default now(),
-  note text
+  note text,
+  batch_id uuid
 );
 
 create function handle_transfer_insert()
@@ -204,6 +265,70 @@ $$;
 create trigger on_transfer_insert
   after insert on transfers
   for each row execute procedure handle_transfer_insert();
+
+-- ========== Approvals ==========
+
+-- Holds a requested sale/reservation/transfer awaiting approval, for staff
+-- flagged needs_approval on their profile. `payload` carries everything
+-- needed to actually create the real record(s) once approved - nothing
+-- touches stock_ledger until then. Rejected requests have no stock effect.
+create table pending_requests (
+  id uuid primary key default gen_random_uuid(),
+  type text not null check (type in ('sale','reservation','transfer')),
+  payload jsonb not null,
+  requested_by uuid not null references profiles(id),
+  requested_at timestamptz not null default now(),
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  decided_by uuid references profiles(id),
+  decided_at timestamptz,
+  decision_note text
+);
+
+create index pending_requests_status_idx on pending_requests(status);
+
+-- ========== Notifications ==========
+
+-- In-app notification feed (the bell icon) + source of truth for push
+-- notifications: an insert here triggers a push to the recipient's devices.
+create table notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient_id uuid not null references profiles(id),
+  type text not null,
+  title text not null,
+  body text,
+  link text,
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index notifications_recipient_idx on notifications(recipient_id, read_at);
+
+-- Web Push subscriptions, one row per browser/device a user has opted in on.
+create table push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references profiles(id),
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+
+-- ========== Audit log ==========
+
+-- Admin-action audit trail (role changes, activation toggles, category/user
+-- creation) - the Activity log only derives from stock-moving tables, so
+-- these had no record anywhere.
+create table audit_log (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid references profiles(id),
+  action text not null,
+  target_type text,
+  target_id uuid,
+  detail text,
+  created_at timestamptz not null default now()
+);
+
+create index audit_log_created_idx on audit_log(created_at desc);
 
 -- ========== Rollup views used by the app ==========
 
@@ -266,10 +391,15 @@ alter table profiles enable row level security;
 alter table items enable row level security;
 alter table stock_ledger enable row level security;
 alter table sales enable row level security;
+alter table returns enable row level security;
 alter table reservations enable row level security;
 alter table transfers enable row level security;
 alter table warehouses enable row level security;
 alter table categories enable row level security;
+alter table pending_requests enable row level security;
+alter table notifications enable row level security;
+alter table push_subscriptions enable row level security;
+alter table audit_log enable row level security;
 
 create function is_stock_editor()
 returns boolean
@@ -298,17 +428,36 @@ create policy "read categories" on categories for select using (auth.uid() is no
 create policy "read items" on items for select using (auth.uid() is not null);
 create policy "read ledger" on stock_ledger for select using (auth.uid() is not null);
 create policy "read sales" on sales for select using (auth.uid() is not null);
+create policy "read returns" on returns for select using (auth.uid() is not null);
 create policy "read reservations" on reservations for select using (auth.uid() is not null);
 create policy "read transfers" on transfers for select using (auth.uid() is not null);
+create policy "read audit_log" on audit_log for select using (auth.uid() is not null);
 
 -- Only Stock Editors / Admin can write.
 create policy "write items" on items for all using (is_stock_editor()) with check (is_stock_editor());
 create policy "write ledger" on stock_ledger for all using (is_stock_editor()) with check (is_stock_editor());
 create policy "write sales" on sales for all using (is_stock_editor()) with check (is_stock_editor());
+create policy "write returns" on returns for all using (is_stock_editor()) with check (is_stock_editor());
 create policy "write reservations" on reservations for all using (is_stock_editor()) with check (is_stock_editor());
 create policy "write transfers" on transfers for all using (is_stock_editor()) with check (is_stock_editor());
 create policy "write warehouses" on warehouses for all using (is_admin()) with check (is_admin());
 create policy "write categories" on categories for all using (is_admin()) with check (is_admin());
+
+-- Everyone who can edit stock can see the approvals queue (so a stock editor
+-- can see their own request's status); only admins decide it, enforced in
+-- app code since approve/reject goes through requireAdmin() before any write.
+create policy "read pending_requests" on pending_requests for select using (is_stock_editor());
+create policy "write pending_requests" on pending_requests for all using (is_stock_editor()) with check (is_stock_editor());
+
+-- Notifications: a user only ever sees/manages their own. Rows are inserted
+-- by server actions using the service-role client, since the inserting
+-- user usually isn't the recipient (e.g. a stock editor's request notifies
+-- an admin).
+create policy "read own notifications" on notifications for select using (recipient_id = auth.uid());
+create policy "update own notifications" on notifications for update using (recipient_id = auth.uid()) with check (recipient_id = auth.uid());
+
+create policy "manage own push subscriptions" on push_subscriptions for all
+  using (profile_id = auth.uid()) with check (profile_id = auth.uid());
 
 -- Profiles: everyone can read all profiles (needed to show "reserved by" names etc), only admin manages roles.
 create policy "read profiles" on profiles for select using (auth.uid() is not null);
@@ -338,7 +487,8 @@ create view item_catalog with (security_invoker = true) as
     coalesce(t.warehouse_stock, 0) as warehouse_stock,
     coalesce(t.total_stock, 0) as total_stock,
     coalesce(t.reserved_qty, 0) as reserved_qty,
-    l.location_summary
+    l.location_summary,
+    i.low_stock_threshold
   from items i
   join categories c on c.id = i.category_id
   left join item_totals t on t.item_id = i.id
