@@ -5,7 +5,7 @@
 // app keeps working unchanged - this used to be one ~1000-line file holding
 // every mutation in the app.
 
-export { createItem, createItemGeneric, updateItem, archiveItem } from "./actions/items";
+export { createItem, createItemGeneric, updateItem, archiveItem, archiveItems } from "./actions/items";
 export { adjustStock, recordStockIn } from "./actions/stock";
 export { recordSale, createReturn } from "./actions/sales";
 export { createReservation, releaseReservation, fulfillReservation } from "./actions/reservations";

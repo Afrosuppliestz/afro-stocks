@@ -81,7 +81,7 @@ export async function recordStockIn(prevState, formData) {
 
     if (error) return { error: friendlyDbError(error) };
 
-    revalidatePath("/stock-in");
+    revalidatePath("/stock");
     revalidatePath("/");
     revalidatePath("/reports/stock-in");
     return { ok: true };

@@ -18,6 +18,7 @@ const BADGE_STYLES = {
   user_activated: "bg-chip-alt text-ink",
   user_deactivated: "bg-bad-bg text-bad",
   category_created: "bg-chip-alt text-ink",
+  items_archived: "bg-chip-alt text-ink",
 };
 
 export default function ActivityRow({ entry }) {

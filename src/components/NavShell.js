@@ -9,7 +9,7 @@ import NotificationBell from "./NotificationBell";
 
 const NAV_ITEMS = [
   { href: "/", label: "Search", Icon: SearchIcon },
-  { href: "/stock-in", label: "Stock in", Icon: StockInIcon },
+  { href: "/stock", label: "Stock", Icon: StockInIcon },
   { href: "/sales", label: "Sales", Icon: SalesIcon },
   { href: "/reservations", label: "Hold", Icon: HoldIcon },
   { href: "/transfers", label: "Transfer", Icon: TransferIcon },

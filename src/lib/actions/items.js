@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "../supabaseServer";
+import { createAdminClient } from "../supabaseAdmin";
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { requireEditor, friendlyError, friendlyDbError, parseAttributes, parseLowStockThreshold } from "./shared";
@@ -124,6 +125,51 @@ export async function archiveItem(categorySlug, itemId) {
     if (error) return { error: friendlyDbError(error) };
     revalidatePath(`/categories/${categorySlug}`);
     redirect(`/categories/${categorySlug}`);
+  } catch (err) {
+    unstable_rethrow(err);
+    return { error: friendlyError(err) };
+  }
+}
+
+// Hides one or more items that are no longer stocked - this never touches
+// stock_ledger or any past sale/transfer/hold record, it only stops the
+// item showing up in search, the catalog, and new transactions.
+export async function archiveItems(prevState, formData) {
+  try {
+    const profile = await requireEditor();
+    const supabase = await createClient();
+
+    let ids;
+    try {
+      ids = JSON.parse(formData.get("item_ids") || "[]");
+    } catch {
+      return { error: "Something went wrong reading the item list - please try again." };
+    }
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return { error: "Select at least one item to archive." };
+    }
+
+    const { data: archived, error } = await supabase
+      .from("items")
+      .update({ active: false })
+      .in("id", ids)
+      .select("code");
+
+    if (error) return { error: friendlyDbError(error) };
+
+    await createAdminClient().from("audit_log").insert({
+      actor_id: profile.id,
+      action: "items_archived",
+      target_type: "item",
+      detail: `${profile.display_name} archived ${archived.length} item${archived.length === 1 ? "" : "s"}: ${archived
+        .map((i) => i.code)
+        .join(", ")}`,
+    });
+
+    revalidatePath("/stock");
+    revalidatePath("/categories");
+    revalidatePath("/");
+    return { ok: true, count: archived.length };
   } catch (err) {
     unstable_rethrow(err);
     return { error: friendlyError(err) };

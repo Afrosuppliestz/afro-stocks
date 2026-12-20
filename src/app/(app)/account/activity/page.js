@@ -42,6 +42,7 @@ export default async function ActivityPage({ searchParams }) {
     user_activated: "User reactivated",
     user_deactivated: "User deactivated",
     category_created: "Category created",
+    items_archived: "Items archived",
   };
 
   const [{ data: sales }, { data: transfers }, { data: returns }, { data: adjustments }, { data: reservations }, { data: auditEntries }] =
