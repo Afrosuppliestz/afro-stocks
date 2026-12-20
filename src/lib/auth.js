@@ -30,9 +30,16 @@ export async function requireProfile() {
 }
 
 export function canEdit(profile) {
-  return profile && (profile.role === "admin" || profile.role === "stock_editor");
+  return profile && ["admin", "manager", "stock_editor"].includes(profile.role);
 }
 
 export function isAdmin(profile) {
   return profile && profile.role === "admin";
+}
+
+// Managers sit between stock_editor and admin: everything a stock editor
+// can do, plus deciding approval requests - but not admin-only things like
+// managing users, warehouses, or categories.
+export function canApprove(profile) {
+  return profile && (profile.role === "admin" || profile.role === "manager");
 }

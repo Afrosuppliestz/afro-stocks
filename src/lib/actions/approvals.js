@@ -4,12 +4,12 @@ import crypto from "node:crypto";
 import { createClient } from "../supabaseServer";
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import { requireAdmin, friendlyError, friendlyDbError } from "./shared";
+import { requireApprover, friendlyError, friendlyDbError } from "./shared";
 import { notify } from "../notifications";
 
 // Actually performs the sale/reservation/transfer from a pending request's
 // stored payload, attributed to the person who originally requested it
-// (not the admin approving it) - this is the only place the real insert
+// (not the manager/admin approving it) - this is the only place the real insert
 // happens for a needs_approval user, so stock only moves once approved.
 async function applyApprovedRequest(supabase, request) {
   const { type, payload, requested_by } = request;
@@ -60,7 +60,7 @@ async function applyApprovedRequest(supabase, request) {
 
 export async function decidePendingRequest(prevState, formData) {
   try {
-    const admin = await requireAdmin();
+    const approver = await requireApprover();
     const supabase = await createClient();
 
     const requestId = formData.get("request_id");
@@ -91,7 +91,7 @@ export async function decidePendingRequest(prevState, formData) {
 
     const { error: updateError } = await supabase
       .from("pending_requests")
-      .update({ status: decision, decided_by: admin.id, decided_at: new Date().toISOString(), decision_note: note })
+      .update({ status: decision, decided_by: approver.id, decided_at: new Date().toISOString(), decision_note: note })
       .eq("id", requestId);
 
     if (updateError) return { error: friendlyDbError(updateError) };

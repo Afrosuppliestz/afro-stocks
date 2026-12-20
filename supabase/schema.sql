@@ -27,7 +27,7 @@ create table profiles (
   display_name text not null,
   notification_email text,
   phone text,
-  role text not null default 'viewer' check (role in ('admin','stock_editor','viewer')),
+  role text not null default 'viewer' check (role in ('admin','manager','stock_editor','viewer')),
   active boolean not null default true,
   -- When true, this person's sales/holds/transfers go to an admin for
   -- approval instead of taking effect immediately.
@@ -403,6 +403,9 @@ alter table notifications enable row level security;
 alter table push_subscriptions enable row level security;
 alter table audit_log enable row level security;
 
+-- Manager sits between stock_editor and admin: full day-to-day write access
+-- like a stock editor, plus the ability to decide approval requests -
+-- but not admin-only things like managing users, warehouses, or categories.
 create function is_stock_editor()
 returns boolean
 language sql
@@ -411,7 +414,7 @@ set search_path = public
 as $$
   select exists (
     select 1 from profiles
-    where id = auth.uid() and role in ('admin','stock_editor') and active
+    where id = auth.uid() and role in ('admin','manager','stock_editor') and active
   );
 $$;
 
@@ -422,6 +425,18 @@ security definer
 set search_path = public
 as $$
   select exists (select 1 from profiles where id = auth.uid() and role = 'admin' and active);
+$$;
+
+create function can_approve_requests()
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from profiles
+    where id = auth.uid() and role in ('admin','manager') and active
+  );
 $$;
 
 -- Everyone signed in can read reference/catalog data.
@@ -446,10 +461,11 @@ create policy "write warehouses" on warehouses for all using (is_admin()) with c
 create policy "write categories" on categories for all using (is_admin()) with check (is_admin());
 
 -- Everyone who can edit stock can see the approvals queue (so a stock editor
--- can see their own request's status); only admins decide it, enforced in
--- app code since approve/reject goes through requireAdmin() before any write.
+-- can see their own request's status); only managers/admins can decide one,
+-- enforced both here and in app code (requireApprover() before any write).
 create policy "read pending_requests" on pending_requests for select using (is_stock_editor());
-create policy "write pending_requests" on pending_requests for all using (is_stock_editor()) with check (is_stock_editor());
+create policy "insert pending_requests" on pending_requests for insert with check (is_stock_editor());
+create policy "decide pending_requests" on pending_requests for update using (can_approve_requests()) with check (can_approve_requests());
 
 -- Notifications: a user only ever sees/manages their own. Rows are inserted
 -- by server actions using the service-role client, since the inserting

@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { requireAdmin, friendlyError, friendlyDbError, slugify } from "./shared";
 
-const VALID_ROLES = ["admin", "stock_editor", "viewer"];
+const VALID_ROLES = ["admin", "manager", "stock_editor", "viewer"];
 
 export async function createUserAccount(prevState, formData) {
   try {

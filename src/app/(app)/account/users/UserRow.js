@@ -47,6 +47,7 @@ export default function UserRow({ user, isSelf }) {
           >
             <option value="viewer">Viewer</option>
             <option value="stock_editor">Stock Editor</option>
+            <option value="manager">Manager</option>
             <option value="admin">Admin</option>
           </select>
         </form>

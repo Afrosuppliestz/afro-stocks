@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { getSessionProfile, isAdmin } from "@/lib/auth";
+import { getSessionProfile, canApprove } from "@/lib/auth";
 import { createClient } from "@/lib/supabaseServer";
 import ApprovalCard from "./ApprovalCard";
 
 export default async function ApprovalsPage() {
   const profile = await getSessionProfile();
   if (!profile) redirect("/login");
-  if (!isAdmin(profile)) redirect("/account");
+  if (!canApprove(profile)) redirect("/account");
 
   const supabase = await createClient();
 

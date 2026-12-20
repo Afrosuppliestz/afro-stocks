@@ -25,6 +25,7 @@ export default function NewUserForm() {
         <select name="role" defaultValue="stock_editor" className="mt-1 w-full rounded-lg border border-line-strong px-2 py-2 text-sm">
           <option value="viewer">Viewer</option>
           <option value="stock_editor">Stock Editor</option>
+          <option value="manager">Manager</option>
           <option value="admin">Admin</option>
         </select>
       </div>

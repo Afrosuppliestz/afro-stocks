@@ -1,6 +1,6 @@
-import { requireProfile, canEdit, isAdmin } from "../auth";
+import { requireProfile, canEdit, isAdmin, canApprove } from "../auth";
 import { createAdminClient } from "../supabaseAdmin";
-import { notifyAdmins } from "../notifications";
+import { notifyApprovers } from "../notifications";
 
 export async function requireEditor() {
   const profile = await requireProfile();
@@ -14,6 +14,14 @@ export async function requireAdmin() {
   const profile = await requireProfile();
   if (!isAdmin(profile)) {
     throw new Error("Only admin accounts can do this.");
+  }
+  return profile;
+}
+
+export async function requireApprover() {
+  const profile = await requireProfile();
+  if (!canApprove(profile)) {
+    throw new Error("Only managers and admins can do this.");
   }
   return profile;
 }
@@ -117,7 +125,7 @@ export async function queueForApproval(profile, type, payload, summary) {
   });
   if (error) return { error: friendlyDbError(error) };
 
-  await notifyAdmins({
+  await notifyApprovers({
     type: "approval_requested",
     title: `${profile.display_name} requested approval`,
     body: summary,

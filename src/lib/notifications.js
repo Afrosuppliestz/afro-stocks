@@ -26,10 +26,14 @@ export async function notify(recipientId, { type, title, body, link }) {
   return notification;
 }
 
-export async function notifyAdmins({ type, title, body, link }) {
+export async function notifyApprovers({ type, title, body, link }) {
   const supabaseAdmin = createAdminClient();
-  const { data: admins } = await supabaseAdmin.from("profiles").select("id").eq("role", "admin").eq("active", true);
-  await Promise.all((admins || []).map((a) => notify(a.id, { type, title, body, link })));
+  const { data: approvers } = await supabaseAdmin
+    .from("profiles")
+    .select("id")
+    .in("role", ["admin", "manager"])
+    .eq("active", true);
+  await Promise.all((approvers || []).map((a) => notify(a.id, { type, title, body, link })));
 }
 
 async function sendPush(recipientId, { title, body, link }) {
