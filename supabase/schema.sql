@@ -96,7 +96,7 @@ create table stock_ledger (
   warehouse_id uuid not null references warehouses(id),
   bay text,                       -- e.g. 'L6', 'R3', 'RM1', 'U9', null for Town
   qty_delta int not null,         -- positive = stock in, negative = stock out
-  reason text not null check (reason in ('opening_balance','sale','transfer_in','transfer_out','adjustment_in','adjustment_out','return_in')),
+  reason text not null check (reason in ('opening_balance','sale','transfer_in','transfer_out','adjustment_in','adjustment_out','return_in','stock_check')),
   ref_table text,                 -- 'sales' | 'transfers' | 'returns' | null for manual adjustments
   ref_id uuid,
   created_by uuid references profiles(id),

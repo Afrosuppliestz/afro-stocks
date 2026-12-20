@@ -71,8 +71,8 @@ export default async function ActivityPage({ searchParams }) {
         .limit(300),
       supabase
         .from("stock_ledger")
-        .select("id, created_at, qty_delta, reason, bay, items(code), warehouses(name), profiles(id, display_name)")
-        .in("reason", ["adjustment_in", "adjustment_out", "opening_balance"])
+        .select("id, created_at, qty_delta, reason, bay, note, items(code), warehouses(name), profiles(id, display_name)")
+        .in("reason", ["adjustment_in", "adjustment_out", "opening_balance", "stock_check"])
         .gte("created_at", since)
         .order("created_at", { ascending: false })
         .limit(300),
@@ -133,15 +133,18 @@ export default async function ActivityPage({ searchParams }) {
 
   for (const a of adjustments || []) {
     const isIn = a.qty_delta > 0;
+    let badge = isIn ? "Stock in" : "Stock out";
+    if (a.reason === "opening_balance") badge = "Opening balance";
+    if (a.reason === "stock_check") badge = "Stock check";
     entries.push({
       at: a.created_at,
       type: a.reason,
-      badge: a.reason === "opening_balance" ? "Opening balance" : isIn ? "Stock in" : "Stock out",
+      badge,
       itemCode: a.items?.code,
       qty: `${isIn ? "+" : ""}${a.qty_delta}`,
       actorId: a.profiles?.id,
       actor: a.profiles?.display_name,
-      detail: `${a.warehouses?.name}${a.bay ? ` – ${a.bay}` : ""}`,
+      detail: `${a.warehouses?.name}${a.bay ? ` – ${a.bay}` : ""}${a.note ? ` · ${a.note}` : ""}`,
     });
   }
 

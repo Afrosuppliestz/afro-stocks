@@ -90,3 +90,60 @@ export async function recordStockIn(prevState, formData) {
     return { error: friendlyError(err) };
   }
 }
+
+// Reconciles what's physically on the shelf against what the system has
+// recorded for one item at one location. If they match, nothing is written.
+// If they don't, logs a single correcting stock_ledger row for the
+// difference - this is the only place a 'stock_check' ledger row comes from.
+export async function recordStockCheck(prevState, formData) {
+  try {
+    const profile = await requireEditor();
+    const supabase = await createClient();
+
+    const itemId = formData.get("item_id");
+    const warehouseId = formData.get("warehouse_id");
+    const bay = formData.get("bay") || null;
+    const countedQuantity = Number(formData.get("counted_quantity"));
+    const note = formData.get("note") || null;
+
+    if (!itemId) return { error: "Choose an item." };
+    if (!warehouseId) return { error: "Choose a warehouse." };
+    if (!Number.isFinite(countedQuantity) || countedQuantity < 0) {
+      return { error: "Enter the quantity you counted (0 or more)." };
+    }
+
+    let balanceQuery = supabase
+      .from("item_location_balance")
+      .select("quantity")
+      .eq("item_id", itemId)
+      .eq("warehouse_id", warehouseId);
+    balanceQuery = bay ? balanceQuery.eq("bay", bay) : balanceQuery.is("bay", null);
+    const { data: balanceRow } = await balanceQuery.maybeSingle();
+    const systemQty = balanceRow?.quantity || 0;
+
+    const delta = countedQuantity - systemQty;
+
+    if (delta === 0) {
+      return { ok: true, matched: true, systemQty, countedQty: countedQuantity };
+    }
+
+    const { error } = await supabase.from("stock_ledger").insert({
+      item_id: itemId,
+      warehouse_id: warehouseId,
+      bay,
+      qty_delta: delta,
+      reason: "stock_check",
+      created_by: profile.id,
+      note,
+    });
+
+    if (error) return { error: friendlyDbError(error) };
+
+    revalidatePath("/stock");
+    revalidatePath("/");
+    return { ok: true, matched: false, systemQty, countedQty: countedQuantity, delta };
+  } catch (err) {
+    unstable_rethrow(err);
+    return { error: friendlyError(err) };
+  }
+}

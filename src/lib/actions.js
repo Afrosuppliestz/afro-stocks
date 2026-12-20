@@ -6,7 +6,7 @@
 // every mutation in the app.
 
 export { createItem, createItemGeneric, updateItem, archiveItem, archiveItems } from "./actions/items";
-export { adjustStock, recordStockIn } from "./actions/stock";
+export { adjustStock, recordStockIn, recordStockCheck } from "./actions/stock";
 export { recordSale, createReturn } from "./actions/sales";
 export { createReservation, releaseReservation, fulfillReservation } from "./actions/reservations";
 export { createTransfer } from "./actions/transfers";

@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 
 const OPTIONS = [
   { value: "in", label: "Stock in" },
-  { value: "archive", label: "Stock check & archive" },
+  { value: "check", label: "Stock check" },
+  { value: "archive", label: "Archive" },
 ];
 
 export default function StockViewToggle({ view }) {

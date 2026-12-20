@@ -12,6 +12,7 @@ const LEDGER_BADGES = {
   adjustment_in: "Stock in",
   adjustment_out: "Stock out",
   return_in: "Return",
+  stock_check: "Stock check",
 };
 
 export default async function EditItemPage({ params }) {

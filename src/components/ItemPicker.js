@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export default function ItemPicker({ name = "item_id", label = "Item", onSelect }) {
+export default function ItemPicker({ name = "item_id", label = "Item", onSelect, clearOnSelect = true }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -33,10 +33,13 @@ export default function ItemPicker({ name = "item_id", label = "Item", onSelect 
 
   function handlePick(r) {
     if (onSelect) {
-      // Cart mode: hand the picked item to the parent and reset, ready to
-      // pick the next line item - this field doesn't hold its own value.
       onSelect(r);
-      setSelected(null);
+      // Cart mode (the default): hand the picked item to the parent and
+      // reset, ready to pick the next line item - this field doesn't hold
+      // its own value. With clearOnSelect={false}, the pick instead stays
+      // shown and the field keeps its own hidden item_id input, for a
+      // single persistent selection (e.g. a stock-check form).
+      setSelected(clearOnSelect ? null : r);
       setQuery("");
       setResults([]);
       setOpen(false);
@@ -57,7 +60,7 @@ export default function ItemPicker({ name = "item_id", label = "Item", onSelect 
         autoComplete="off"
         required={!onSelect}
       />
-      {!onSelect ? <input type="hidden" name={name} value={selected?.id || ""} required /> : null}
+      {!onSelect || !clearOnSelect ? <input type="hidden" name={name} value={selected?.id || ""} required={!onSelect} /> : null}
 
       {open && results.length > 0 ? (
         <div className="absolute z-20 mt-1 w-full rounded-lg border border-line bg-white shadow-sm max-h-56 overflow-y-auto">

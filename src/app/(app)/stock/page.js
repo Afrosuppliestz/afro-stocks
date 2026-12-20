@@ -1,13 +1,58 @@
 import { createClient } from "@/lib/supabaseServer";
 import StockInForm from "./StockInForm";
+import StockCheckForm from "./StockCheckForm";
 import ArchiveForm from "./ArchiveForm";
 import StockViewToggle from "./StockViewToggle";
 import ActivityRow from "@/components/ActivityRow";
 
 export default async function StockPage({ searchParams }) {
   const { view } = await searchParams;
-  const activeView = view === "archive" ? "archive" : "in";
+  const activeView = ["in", "check", "archive"].includes(view) ? view : "in";
   const supabase = await createClient();
+
+  if (activeView === "check") {
+    const { data: checkEntries } = await supabase
+      .from("stock_ledger")
+      .select("id, created_at, qty_delta, bay, note, items(code), warehouses(name), profiles(display_name)")
+      .eq("reason", "stock_check")
+      .order("created_at", { ascending: false })
+      .limit(20);
+
+    const recentChecks = (checkEntries || []).map((e) => ({
+      at: e.created_at,
+      type: "stock_check",
+      badge: "Stock check",
+      itemCode: e.items?.code,
+      qty: e.qty_delta > 0 ? `+${e.qty_delta}` : `${e.qty_delta}`,
+      actor: e.profiles?.display_name,
+      detail: `${e.warehouses?.name}${e.bay ? ` – ${e.bay}` : ""}${e.note ? ` · ${e.note}` : ""}`,
+    }));
+
+    const { data: warehouses } = await supabase.from("warehouses").select("*").order("sort_order");
+
+    return (
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-sm font-medium">Stock</h1>
+          <StockViewToggle view={activeView} />
+        </div>
+
+        <StockCheckForm warehouses={warehouses || []} />
+
+        <div className="mt-6">
+          <p className="mb-2 font-mono text-[10px] tracking-wider text-faint uppercase">Recent corrections</p>
+          <div className="flex flex-col gap-1.5">
+            {recentChecks.map((entry, i) => (
+              <ActivityRow key={i} entry={entry} />
+            ))}
+            {recentChecks.length === 0 ? (
+              <p className="py-6 text-center text-sm text-faint">No corrections logged yet.</p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (activeView === "archive") {
     const { data: auditEntries } = await supabase

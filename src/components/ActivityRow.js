@@ -8,6 +8,7 @@ const BADGE_STYLES = {
   adjustment_in: "bg-chip text-muted",
   adjustment_out: "bg-chip text-muted",
   opening_balance: "bg-chip text-muted",
+  stock_check: "bg-low-bg text-low",
   reservation_created: "bg-chip text-muted",
   reservation_released: "bg-chip text-muted",
   reservation_fulfilled: "bg-chip text-muted",
