@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabaseServer";
+import { getSessionProfile, canEdit } from "@/lib/auth";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -43,6 +44,30 @@ function ReturnsTileIcon() {
     </svg>
   );
 }
+function TransferTileIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#14161A" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3.5 6.5h11M11.5 3.5l3 3-3 3" />
+      <path d="M16.5 13.5h-11M8.5 10.5l-3 3 3 3" />
+    </svg>
+  );
+}
+function StockInTileIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#14161A" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 7l7-4.5L17 7v8.5L10 20 3 15.5z" />
+      <path d="M10 10.5v6M10 10.5L3 7M10 10.5l7-3.5" />
+    </svg>
+  );
+}
+function ActivityTileIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#14161A" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 3.5h12v13l-3-2-3 2-3-2-3 2z" />
+      <path d="M7 7.5h6M7 10.5h6" />
+    </svg>
+  );
+}
 
 function Tile({ href, Icon, label, stat, wide }) {
   return (
@@ -59,17 +84,27 @@ function Tile({ href, Icon, label, stat, wide }) {
 
 export default async function ReportsPage() {
   const supabase = await createClient();
+  const profile = await getSessionProfile();
   // eslint-disable-next-line react-hooks/purity -- server-side "now" cutoff for a data query, not render output
   const since30 = new Date(Date.now() - THIRTY_DAYS_MS).toISOString();
 
-  const [{ data: sales }, { data: returns }, { data: lowStockItems }, { data: holds }, { data: warehouseBalances }] =
-    await Promise.all([
-      supabase.from("sales").select("quantity").gte("sold_at", since30),
-      supabase.from("returns").select("quantity").gte("returned_at", since30),
-      supabase.from("item_catalog").select("total_stock, low_stock_threshold").eq("active", true).not("low_stock_threshold", "is", null),
-      supabase.from("reservations_effective").select("quantity").eq("effective_status", "active"),
-      supabase.from("item_location_balance").select("quantity").gt("quantity", 0),
-    ]);
+  const [
+    { data: sales },
+    { data: returns },
+    { data: lowStockItems },
+    { data: holds },
+    { data: warehouseBalances },
+    { data: transfers },
+    { data: stockIn },
+  ] = await Promise.all([
+    supabase.from("sales").select("quantity").gte("sold_at", since30),
+    supabase.from("returns").select("quantity").gte("returned_at", since30),
+    supabase.from("item_catalog").select("total_stock, low_stock_threshold").eq("active", true).not("low_stock_threshold", "is", null),
+    supabase.from("reservations_effective").select("quantity").eq("effective_status", "active"),
+    supabase.from("item_location_balance").select("quantity").gt("quantity", 0),
+    supabase.from("transfers").select("quantity").gte("transferred_at", since30),
+    supabase.from("stock_ledger").select("qty_delta").eq("reason", "adjustment_in").gte("created_at", since30),
+  ]);
 
   const netSales30d =
     (sales || []).reduce((sum, s) => sum + s.quantity, 0) - (returns || []).reduce((sum, r) => sum + r.quantity, 0);
@@ -78,6 +113,8 @@ export default async function ReportsPage() {
   const totalHeld = (holds || []).reduce((sum, h) => sum + h.quantity, 0);
   const totalStored = (warehouseBalances || []).reduce((sum, b) => sum + b.quantity, 0);
   const returns30d = (returns || []).reduce((sum, r) => sum + r.quantity, 0);
+  const transfers30d = (transfers || []).reduce((sum, t) => sum + t.quantity, 0);
+  const stockIn30d = (stockIn || []).reduce((sum, e) => sum + e.qty_delta, 0);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -93,8 +130,22 @@ export default async function ReportsPage() {
         />
         <Tile href="/reports/stock-on-hold" Icon={HoldTileIcon} label="Stock on hold" stat={`${totalHeld} units held`} />
         <Tile href="/reports/warehouse-stock" Icon={WarehouseTileIcon} label="Per-warehouse stock" stat={`${totalStored} units stored`} />
-        <Tile href="/reports/returns" Icon={ReturnsTileIcon} label="Returns" stat={`${returns30d} units, 30d`} wide />
+        <Tile href="/reports/transfers" Icon={TransferTileIcon} label="Transfers" stat={`${transfers30d} units, 30d`} />
+        <Tile href="/reports/stock-in" Icon={StockInTileIcon} label="Stock in" stat={`${stockIn30d} units, 30d`} />
+        <Tile href="/reports/returns" Icon={ReturnsTileIcon} label="Returns" stat={`${returns30d} units, 30d`} />
+        {canEdit(profile) ? (
+          <Tile
+            href="/account/activity"
+            Icon={ActivityTileIcon}
+            label="Activity log"
+            stat={isAdminLabel(profile)}
+          />
+        ) : null}
       </div>
     </div>
   );
+}
+
+function isAdminLabel(profile) {
+  return profile.role === "admin" ? "Everyone's activity" : "Your activity";
 }

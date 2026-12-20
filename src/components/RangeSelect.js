@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 
-export default function RangeSelect({ value }) {
+export default function RangeSelect({ value, basePath }) {
   const router = useRouter();
   return (
     <select
       defaultValue={value || "30"}
-      onChange={(e) => router.push(`/reports/sales?range=${e.target.value}`)}
+      onChange={(e) => router.push(`${basePath}?range=${e.target.value}`)}
       className="rounded-[10px] border border-line-strong px-3 py-2 font-mono text-sm"
     >
       <option value="7">Last 7 days</option>

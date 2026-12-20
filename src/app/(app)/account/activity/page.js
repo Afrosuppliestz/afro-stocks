@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSessionProfile, canEdit } from "@/lib/auth";
+import { getSessionProfile, canEdit, isAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabaseServer";
 import ActivityFilters from "./ActivityFilters";
 import ActivityRow from "./ActivityRow";
@@ -25,11 +25,14 @@ export default async function ActivityPage({ searchParams }) {
   const sinceDate = since.slice(0, 10);
 
   const supabase = await createClient();
+  const admin = isAdmin(profile);
 
-  const { data: people } = await supabase
-    .from("profiles")
-    .select("id, display_name")
-    .order("display_name");
+  // Non-admins only ever see their own activity - there's no point
+  // offering a "person" filter they can't use to see anyone else's, and
+  // the people list itself isn't fetched for them.
+  const { data: people } = admin
+    ? await supabase.from("profiles").select("id, display_name").order("display_name")
+    : { data: [] };
 
   const AUDIT_BADGES = {
     user_created: "User created",
@@ -182,16 +185,19 @@ export default async function ActivityPage({ searchParams }) {
   entries.sort((a, b) => new Date(b.at) - new Date(a.at));
 
   const filtered = entries.filter((e) => {
-    if (person && e.actorId !== person) return false;
+    if (!admin && e.actorId !== profile.id) return false;
+    if (admin && person && e.actorId !== person) return false;
     if (item && !(e.itemCode || "").toLowerCase().includes(item.toLowerCase())) return false;
     return true;
   });
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-3 font-mono text-[11px] tracking-wider text-faint uppercase">Activity log</h1>
+      <h1 className="mb-3 font-mono text-[11px] tracking-wider text-faint uppercase">
+        {admin ? "Activity log" : "Your activity"}
+      </h1>
 
-      <ActivityFilters people={people || []} range={range} person={person} item={item} />
+      <ActivityFilters people={people || []} range={range} person={admin ? person : undefined} item={item} />
 
       <div className="mt-3 flex flex-col gap-1.5">
         {filtered.slice(0, 150).map((e, i) => (

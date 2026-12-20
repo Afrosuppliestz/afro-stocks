@@ -4,11 +4,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/login/actions";
-import { SearchIcon, SalesIcon, SummaryIcon, HoldIcon, TransferIcon } from "./icons";
+import { SearchIcon, SalesIcon, SummaryIcon, HoldIcon, TransferIcon, StockInIcon } from "./icons";
 import NotificationBell from "./NotificationBell";
 
 const NAV_ITEMS = [
   { href: "/", label: "Search", Icon: SearchIcon },
+  { href: "/stock-in", label: "Stock in", Icon: StockInIcon },
   { href: "/sales", label: "Sales", Icon: SalesIcon },
   { href: "/reservations", label: "Hold", Icon: HoldIcon },
   { href: "/transfers", label: "Transfer", Icon: TransferIcon },

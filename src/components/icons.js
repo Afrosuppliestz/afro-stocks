@@ -46,6 +46,15 @@ export function TransferIcon() {
   );
 }
 
+export function StockInIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 7l7-4.5L17 7v8.5L10 20 3 15.5z" />
+      <path d="M10 10.5v6M10 10.5L3 7M10 10.5l7-3.5" />
+    </svg>
+  );
+}
+
 export function BellIcon({ size = 20 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">

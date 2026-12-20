@@ -34,16 +34,18 @@ export default function ActivityFilters({ people, range, person, item }) {
         <option value="365">Last year</option>
       </select>
 
-      <select
-        defaultValue={person || ""}
-        onChange={(e) => updateParam("person", e.target.value)}
-        className="rounded-[10px] border border-line-strong px-3 py-2 text-sm"
-      >
-        <option value="">Everyone</option>
-        {people.map((p) => (
-          <option key={p.id} value={p.id}>{p.display_name}</option>
-        ))}
-      </select>
+      {people.length > 0 ? (
+        <select
+          defaultValue={person || ""}
+          onChange={(e) => updateParam("person", e.target.value)}
+          className="rounded-[10px] border border-line-strong px-3 py-2 text-sm"
+        >
+          <option value="">Everyone</option>
+          {people.map((p) => (
+            <option key={p.id} value={p.id}>{p.display_name}</option>
+          ))}
+        </select>
+      ) : null}
 
       <form
         onSubmit={(e) => {

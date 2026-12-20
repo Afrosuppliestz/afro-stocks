@@ -100,7 +100,9 @@ create table stock_ledger (
   ref_table text,                 -- 'sales' | 'transfers' | 'returns' | null for manual adjustments
   ref_id uuid,
   created_by uuid references profiles(id),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  batch_id uuid,                   -- groups a multi-item "stock in" submission together
+  note text
 );
 
 create index stock_ledger_item_idx on stock_ledger(item_id);

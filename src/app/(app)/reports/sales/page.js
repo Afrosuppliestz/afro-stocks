@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabaseServer";
 import Link from "next/link";
 import ExportButtons from "@/components/ExportButtons";
-import RangeSelect from "./RangeSelect";
+import RangeSelect from "@/components/RangeSelect";
 
 const RANGE_DAYS = { "7": 7, "30": 30, "90": 90, "365": 365 };
 
@@ -49,7 +49,7 @@ export default async function SummaryPage({ searchParams }) {
       </div>
 
       <div className="mb-4 flex items-center justify-between">
-        <RangeSelect value={range} />
+        <RangeSelect value={range} basePath="/reports/sales" />
         <Link href="/reports" className="text-xs text-muted underline">
           Back to Reports
         </Link>
