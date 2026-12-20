@@ -2,6 +2,17 @@ import { createClient } from "@/lib/supabaseServer";
 import ItemForm from "@/components/ItemForm";
 import { updateItem, archiveItem } from "@/lib/actions";
 import StockAdjustForm from "@/components/StockAdjustForm";
+import ActivityRow from "@/components/ActivityRow";
+
+const LEDGER_BADGES = {
+  opening_balance: "Opening balance",
+  sale: "Sale",
+  transfer_in: "Transfer in",
+  transfer_out: "Transfer out",
+  adjustment_in: "Stock in",
+  adjustment_out: "Stock out",
+  return_in: "Return",
+};
 
 export default async function EditItemPage({ params }) {
   const { slug, itemId } = await params;
@@ -13,6 +24,60 @@ export default async function EditItemPage({ params }) {
     .from("item_location_balance")
     .select("warehouse_id, bay, quantity, warehouses(name)")
     .eq("item_id", itemId);
+
+  const [{ data: ledgerRows }, { data: itemReservations }] = await Promise.all([
+    supabase
+      .from("stock_ledger")
+      .select("id, created_at, reason, qty_delta, bay, note, warehouses(name), profiles(id, display_name)")
+      .eq("item_id", itemId)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("reservations")
+      .select("id, reserved_at, released_at, status, quantity, customer_name, hold_until, profiles(id, display_name)")
+      .eq("item_id", itemId)
+      .order("reserved_at", { ascending: false })
+      .limit(50),
+  ]);
+
+  const history = [];
+
+  for (const r of ledgerRows || []) {
+    history.push({
+      at: r.created_at,
+      type: r.reason,
+      badge: LEDGER_BADGES[r.reason] || r.reason,
+      qty: r.qty_delta > 0 ? `+${r.qty_delta}` : `${r.qty_delta}`,
+      actorId: r.profiles?.id,
+      actor: r.profiles?.display_name,
+      detail: `${r.warehouses?.name || ""}${r.bay ? ` – ${r.bay}` : ""}${r.note ? ` · ${r.note}` : ""}`,
+    });
+  }
+
+  for (const r of itemReservations || []) {
+    history.push({
+      at: r.reserved_at,
+      type: "reservation_created",
+      badge: "Hold created",
+      qty: `${r.quantity}`,
+      actorId: r.profiles?.id,
+      actor: r.profiles?.display_name,
+      detail: `For ${r.customer_name}, until ${r.hold_until}`,
+    });
+    if (r.released_at) {
+      history.push({
+        at: r.released_at,
+        type: r.status === "fulfilled" ? "reservation_fulfilled" : "reservation_released",
+        badge: r.status === "fulfilled" ? "Hold fulfilled" : "Hold released",
+        qty: `${r.quantity}`,
+        actorId: r.profiles?.id,
+        actor: r.profiles?.display_name,
+        detail: `For ${r.customer_name}`,
+      });
+    }
+  }
+
+  history.sort((a, b) => new Date(b.at) - new Date(a.at));
 
   const boundUpdate = updateItem.bind(null, slug, itemId);
   const boundArchive = archiveItem.bind(null, slug, itemId);
@@ -38,6 +103,18 @@ export default async function EditItemPage({ params }) {
 
         <p className="mt-4 mb-2 font-mono text-[10px] tracking-wider text-faint uppercase">Adjust stock</p>
         <StockAdjustForm itemId={itemId} warehouses={warehouses || []} />
+      </div>
+
+      <div className="mt-6">
+        <p className="mb-2 font-mono text-[10px] tracking-wider text-faint uppercase">History</p>
+        <div className="flex flex-col gap-1.5">
+          {history.slice(0, 50).map((entry, i) => (
+            <ActivityRow key={i} entry={entry} />
+          ))}
+          {history.length === 0 ? (
+            <p className="py-6 text-center text-sm text-faint">Nothing recorded for this item yet.</p>
+          ) : null}
+        </div>
       </div>
     </div>
   );

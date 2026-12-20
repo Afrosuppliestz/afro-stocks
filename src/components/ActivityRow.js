@@ -1,6 +1,9 @@
 const BADGE_STYLES = {
   sale: "bg-chip text-muted",
   transfer: "bg-chip text-muted",
+  transfer_in: "bg-chip text-muted",
+  transfer_out: "bg-chip text-muted",
+  return_in: "bg-low-bg text-low",
   return: "bg-low-bg text-low",
   adjustment_in: "bg-chip text-muted",
   adjustment_out: "bg-chip text-muted",

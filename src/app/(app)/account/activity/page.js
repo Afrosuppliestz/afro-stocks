@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionProfile, canEdit, isAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabaseServer";
 import ActivityFilters from "./ActivityFilters";
-import ActivityRow from "./ActivityRow";
+import ActivityRow from "@/components/ActivityRow";
 
 const RANGE_DAYS = { "7": 7, "30": 30, "90": 90, "365": 365 };
 
