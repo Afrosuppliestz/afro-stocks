@@ -8,6 +8,13 @@ const BADGE_STYLES = {
   reservation_created: "bg-chip text-muted",
   reservation_released: "bg-chip text-muted",
   reservation_fulfilled: "bg-chip text-muted",
+  user_created: "bg-chip-alt text-ink",
+  role_changed: "bg-chip-alt text-ink",
+  approval_required_enabled: "bg-chip-alt text-ink",
+  approval_required_disabled: "bg-chip-alt text-ink",
+  user_activated: "bg-chip-alt text-ink",
+  user_deactivated: "bg-bad-bg text-bad",
+  category_created: "bg-chip-alt text-ink",
 };
 
 export default function ActivityRow({ entry }) {

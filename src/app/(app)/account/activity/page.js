@@ -31,7 +31,17 @@ export default async function ActivityPage({ searchParams }) {
     .select("id, display_name")
     .order("display_name");
 
-  const [{ data: sales }, { data: transfers }, { data: returns }, { data: adjustments }, { data: reservations }] =
+  const AUDIT_BADGES = {
+    user_created: "User created",
+    role_changed: "Role changed",
+    approval_required_enabled: "Approval setting",
+    approval_required_disabled: "Approval setting",
+    user_activated: "User reactivated",
+    user_deactivated: "User deactivated",
+    category_created: "Category created",
+  };
+
+  const [{ data: sales }, { data: transfers }, { data: returns }, { data: adjustments }, { data: reservations }, { data: auditEntries }] =
     await Promise.all([
       supabase
         .from("sales")
@@ -67,6 +77,12 @@ export default async function ActivityPage({ searchParams }) {
         .select("id, reserved_at, released_at, status, quantity, customer_name, hold_until, items(code), profiles(id, display_name)")
         .or(`reserved_at.gte.${since},released_at.gte.${since}`)
         .order("reserved_at", { ascending: false })
+        .limit(300),
+      supabase
+        .from("audit_log")
+        .select("id, created_at, action, detail, actor_id, profiles(id, display_name)")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
         .limit(300),
     ]);
 
@@ -150,6 +166,17 @@ export default async function ActivityPage({ searchParams }) {
         detail: `For ${r.customer_name}`,
       });
     }
+  }
+
+  for (const a of auditEntries || []) {
+    entries.push({
+      at: a.created_at,
+      type: a.action,
+      badge: AUDIT_BADGES[a.action] || a.action,
+      actorId: a.profiles?.id,
+      actor: a.profiles?.display_name,
+      detail: a.detail,
+    });
   }
 
   entries.sort((a, b) => new Date(b.at) - new Date(a.at));
