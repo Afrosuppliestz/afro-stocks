@@ -12,14 +12,23 @@ export async function GET(request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ items: [] }, { status: 401 });
 
+  // `full=1` is used by the home page's search (needs every field ItemCard
+  // renders, matches more columns, and allows more results); the default,
+  // lean shape is for the compact item-picker dropdown used when adding a
+  // sale/reservation/transfer line.
+  const full = searchParams.get("full") === "1";
   const term = `%${q}%`;
-  const { data } = await supabase
+
+  let query = supabase
     .from("item_catalog")
-    .select("id, code, name, category_name, total_stock")
-    .eq("active", true)
-    .or(`code.ilike.${term},name.ilike.${term}`)
-    .order("code")
-    .limit(20);
+    .select(full ? "*" : "id, code, name, category_name, total_stock")
+    .eq("active", true);
+
+  query = full
+    ? query.or(`code.ilike.${term},name.ilike.${term},description.ilike.${term},size_cm.ilike.${term}`)
+    : query.or(`code.ilike.${term},name.ilike.${term}`);
+
+  const { data } = await query.order(full ? "category_name" : "code").limit(full ? 100 : 20);
 
   return NextResponse.json({ items: data || [] });
 }
